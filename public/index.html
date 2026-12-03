@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF7F2">
+  <meta name="description" content="Dashboard interativo para explorar as vendas da hamburgueria.">
+  <title>Brasa &amp; Editorial | Vendas</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="page-header">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="M12.7 2.2c.4 3.1-1.1 4.6-2.7 6.2C8.4 10 7 11.5 7 14a5 5 0 0 0 10 0c0-2.1-.8-3.8-2.8-5.8.1 2-.5 2.8-1.4 3.4.2-3.7-1.1-6.7-3.2-9.4-.2 2.3-1 3.8-2.3 5.4C5.7 9.6 4.8 11.6 4.8 14a7.2 7.2 0 0 0 14.4 0c0-4.6-2.5-8.9-6.5-11.8Z"/></svg>
+        </span>
+        <span class="brand-name">Brasa <span class="brand-amp">&amp;</span> Editorial</span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span>Fundamentos de IA · Análise de dados</span>
+      </div>
+      <div class="header-content">
+        <div>
+          <p class="eyebrow">PAINEL DE VENDAS</p>
+          <h1>Vendas em foco</h1>
+          <p class="intro">Explore o faturamento, compare os produtos e acompanhe como os resultados mudam com os filtros.</p>
+        </div>
+        <div class="dataset-badge"><span class="status-dot"></span><span id="datasetName">Base real da atividade</span></div>
+      </div>
+    </header>
+
+    <section class="panel filters-panel" aria-labelledby="filtersTitle">
+      <div class="section-heading filter-heading">
+        <div>
+          <p class="eyebrow">EXPLORAÇÃO</p>
+          <h2 id="filtersTitle">Filtros</h2>
+        </div>
+        <div class="filter-actions">
+          <button class="button button-quiet" id="clearFilters" type="button">Limpar filtros</button>
+          <button class="button button-outline" id="importButton" type="button">Importar CSV</button>
+          <button class="button button-primary" id="exportButton" type="button">Exportar dados</button>
+          <input id="csvFile" type="file" accept=".csv,text/csv" hidden aria-label="Selecionar arquivo CSV">
+        </div>
+      </div>
+      <div class="filter-grid">
+        <div class="field date-field">
+          <label for="dateFrom">Data inicial</label>
+          <input id="dateFrom" type="date">
+        </div>
+        <div class="field date-field">
+          <label for="dateTo">Data final</label>
+          <input id="dateTo" type="date">
+        </div>
+        <div class="field">
+          <label for="categoryFilter">Categoria</label>
+          <select id="categoryFilter"><option value="">Todas as categorias</option></select>
+        </div>
+        <div class="field">
+          <label for="channelFilter">Canal de venda</label>
+          <select id="channelFilter"><option value="">Todos os canais</option></select>
+        </div>
+        <div class="field">
+          <label for="paymentFilter">Forma de pagamento</label>
+          <select id="paymentFilter"><option value="">Todas as formas</option></select>
+        </div>
+      </div>
+      <div class="quick-filters" role="group" aria-label="Filtros rápidos">
+        <span class="quick-label">Atalhos:</span>
+        <button class="quick-button" id="weekendQuick" type="button" aria-pressed="false">Só fim de semana</button>
+        <button class="quick-button" id="nightQuick" type="button" aria-pressed="false">Turno da noite</button>
+        <button class="quick-button" id="deliveryQuick" type="button" aria-pressed="false">Apenas Delivery</button>
+      </div>
+      <div class="data-note" id="dataNote" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="metrics-section" aria-label="Indicadores das vendas filtradas">
+      <div class="metrics-heading">
+        <div><p class="eyebrow">RESUMO NUMÉRICO</p><h2>Indicadores</h2></div>
+        <button class="button button-outline" id="toggleFormulas" type="button" aria-expanded="false" aria-controls="metricFormulas">Ver cálculos</button>
+      </div>
+      <div class="metrics-grid" id="metricFormulas">
+      <article class="metric-card metric-revenue">
+        <div class="metric-top"><span>Faturamento total</span><span class="metric-icon" aria-hidden="true">R$</span></div>
+        <strong id="totalRevenue">R$ 0,00</strong>
+        <small>da seleção atual</small>
+        <p class="metric-formula" id="formulaRevenue" hidden></p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Quantidade de vendas</span><span class="metric-icon icon-blue" aria-hidden="true">↗</span></div>
+        <strong id="totalSales">0</strong>
+        <small>IDs de venda únicos</small>
+        <p class="metric-formula" id="formulaSales" hidden></p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Unidades vendidas</span><span class="metric-icon icon-green" aria-hidden="true">▦</span></div>
+        <strong id="totalUnits">0</strong>
+        <small>soma das quantidades</small>
+        <p class="metric-formula" id="formulaUnits" hidden></p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Ticket médio</span><span class="metric-icon icon-blue" aria-hidden="true">◎</span></div>
+        <strong id="averageTicket">R$ 0,00</strong>
+        <small>faturamento ÷ vendas</small>
+        <p class="metric-formula" id="formulaTicket" hidden></p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Tempo médio de espera</span><span class="metric-icon icon-blue" aria-hidden="true">min</span></div>
+        <strong id="averageWait">—</strong>
+        <small id="waitCount">0 tempos informados</small>
+        <p class="metric-formula" id="formulaWait" hidden></p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Avaliação média (1 a 5)</span><span class="metric-icon icon-green" aria-hidden="true">★</span></div>
+        <strong id="averageRating">—</strong>
+        <small id="ratingCount">0 avaliações válidas</small>
+        <p class="metric-formula" id="formulaRating" hidden></p>
+      </article>
+      </div>
+    </section>
+
+    <section class="panel quick-read" aria-labelledby="quickReadTitle">
+      <div class="quick-read-heading"><div><p class="eyebrow">RESUMO DESCRITIVO</p><h2 id="quickReadTitle">Leitura rápida</h2></div><span class="live-pill">Atualiza com os filtros</span></div>
+      <ul id="quickReadList" aria-live="polite"></ul>
+    </section>
+
+    <section class="chart-section" aria-label="Gráficos de vendas">
+      <article class="panel chart-card chart-wide">
+        <div class="chart-heading">
+          <div><p class="eyebrow">TENDÊNCIA</p><h2>Faturamento mensal</h2></div>
+          <span class="unit-label">Em reais (R$)</span>
+        </div>
+        <div class="chart-wrap chart-wrap-wide"><canvas id="monthlyChart" role="img" aria-label="Gráfico de linhas do faturamento por mês"></canvas></div>
+      </article>
+      <article class="panel chart-card">
+        <div class="chart-heading">
+          <div><p class="eyebrow">COMPARAÇÃO</p><h2>Por categoria</h2></div>
+          <span class="unit-label">Em reais (R$)</span>
+        </div>
+        <div class="chart-wrap"><canvas id="categoryChart" role="img" aria-label="Gráfico de barras do faturamento por categoria. Use o filtro Categoria para selecionar por teclado."></canvas></div>
+        <p class="chart-footnote">Clique em uma barra para filtrar a categoria; clique novamente para remover. O filtro acima também permite seleção por teclado.</p>
+      </article>
+      <article class="panel chart-card">
+        <div class="chart-heading">
+          <div><p class="eyebrow">COMPARAÇÃO</p><h2>Por canal de venda</h2></div>
+          <span class="unit-label">Em reais (R$)</span>
+        </div>
+        <div class="chart-wrap"><canvas id="channelChart" role="img" aria-label="Gráfico de barras do faturamento por canal de venda. Use o filtro Canal de venda para selecionar por teclado."></canvas></div>
+        <p class="chart-footnote">A base não informa região; o canal é usado para comparar os grupos disponíveis.</p>
+      </article>
+      <article class="panel chart-card">
+        <div class="chart-heading">
+          <div><p class="eyebrow">MOMENTO DE COMPRA</p><h2>Movimento por dia e período</h2></div>
+          <div class="toggle-group" role="group" aria-label="Métrica do mapa de calor">
+            <button class="toggle-button active" id="heatRevenue" type="button" aria-pressed="true">Faturamento</button>
+            <button class="toggle-button" id="heatUnits" type="button" aria-pressed="false">Qtd. vendas</button>
+          </div>
+        </div>
+        <p class="chart-footnote heat-help">A intensidade da cor acompanha a métrica escolhida. Os números aparecem em cada célula; “—” indica sem registros.</p>
+        <div class="heatmap-wrap" id="heatmapWrap"></div>
+        <div class="heat-legend" aria-label="Legenda de intensidade"><span>Menor valor</span><span class="heat-gradient" aria-hidden="true"></span><span>Maior valor</span></div>
+      </article>
+      <article class="panel chart-card">
+        <div class="chart-heading">
+          <div><p class="eyebrow">DESTAQUES</p><h2>Campeões do cardápio</h2></div>
+          <div class="toggle-group" role="group" aria-label="Métrica do ranking de produtos">
+            <button class="toggle-button active" id="productsRevenue" type="button" aria-pressed="true">Faturamento</button>
+            <button class="toggle-button" id="productsUnits" type="button" aria-pressed="false">Unidades</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="productsChart" role="img" tabindex="0" aria-label="Gráfico horizontal dos dez produtos mais vendidos ou com maior faturamento"></canvas></div>
+      </article>
+      <article class="panel chart-card">
+        <div class="chart-heading">
+          <div><p class="eyebrow">OPERAÇÃO E SATISFAÇÃO</p><h2>Espera por avaliação</h2></div>
+          <span class="unit-label">Média em minutos</span>
+        </div>
+        <div class="chart-wrap"><canvas id="waitRatingChart" role="img" aria-label="Tempo médio de espera por faixa de avaliação, incluindo registros sem nota"></canvas></div>
+        <p class="chart-footnote">“Sem nota” reúne registros sem avaliação válida; médias usam somente tempos informados.</p>
+      </article>
+    </section>
+
+    <section class="panel table-panel" aria-labelledby="tableTitle">
+      <div class="section-heading table-heading">
+        <div><p class="eyebrow">DETALHAMENTO</p><h2 id="tableTitle">Vendas</h2></div>
+        <p class="record-count" id="recordCount" aria-live="polite">0 registros</p>
+      </div>
+      <div class="table-toolbar">
+        <label class="search-field" for="tableSearch">
+          <span aria-hidden="true">⌕</span>
+          <input id="tableSearch" type="search" placeholder="Pesquisar nas vendas..." autocomplete="off">
+        </label>
+        <span class="search-hint">A pesquisa atualiza os indicadores e os gráficos</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th scope="col" data-key="id_venda"><button class="sort-button" type="button">ID da venda <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="data"><button class="sort-button" type="button">Data <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="dia_semana"><button class="sort-button" type="button">Dia <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="periodo"><button class="sort-button" type="button">Período <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="produto"><button class="sort-button" type="button">Produto <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="categoria"><button class="sort-button" type="button">Categoria <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="canal"><button class="sort-button" type="button">Canal <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="forma_pagamento"><button class="sort-button" type="button">Pagamento <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="quantidade" class="numeric"><button class="sort-button" type="button">Unidades <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="preco_unitario" class="numeric"><button class="sort-button" type="button">Preço unitário <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="tempo_espera_min" class="numeric"><button class="sort-button" type="button">Espera (min) <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="avaliacao" class="numeric"><button class="sort-button" type="button">Avaliação <span aria-hidden="true">↕</span></button></th>
+            <th scope="col" data-key="faturamento" class="numeric"><button class="sort-button" type="button">Faturamento <span aria-hidden="true">↕</span></button></th>
+          </tr></thead>
+          <tbody id="salesRows"></tbody>
+        </table>
+        <div class="empty-state" id="emptyState" hidden>
+          <span class="empty-icon" aria-hidden="true">⌕</span>
+          <strong>Nenhuma venda encontrada</strong>
+          <p>Ajuste os filtros ou a pesquisa para ver os registros.</p>
+        </div>
+      </div>
+      <div class="pagination" aria-label="Paginação da tabela">
+        <span id="pageSummary" aria-live="polite">Página 1 de 1</span>
+        <div>
+          <button class="button button-quiet" id="previousPage" type="button" aria-label="Página anterior">← Anterior</button>
+          <button class="button button-quiet" id="nextPage" type="button" aria-label="Próxima página">Próxima →</button>
+        </div>
+      </div>
+    </section>
+    <footer class="page-footer">Os indicadores são calculados no navegador a partir das linhas exibidas. Valores em reais.</footer>
+  </main>
+</body>
+</html>
